@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Gold = Color(0xFFD6AE63)
 private val Forest = Color(0xFF241B18)
@@ -75,7 +77,13 @@ private fun readBible(context: Context): List<BibleBook> {
 @Composable
 private fun HolyBibleApp() {
     val context = LocalContext.current
-    val books = remember { runCatching { readBible(context) }.getOrDefault(emptyList()) }
+    // Parse the complete offline Bible on a background thread to avoid blocking UI frames.
+    val booksState = produceState<List<BibleBook>?>(initialValue = null, context) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { readBible(context) }.getOrDefault(emptyList())
+        }
+    }
+    val books = booksState.value
     val prefs = remember { context.getSharedPreferences("holy_bible", Context.MODE_PRIVATE) }
     var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
     var query by remember { mutableStateOf("") }
@@ -113,6 +121,9 @@ private fun HolyBibleApp() {
             }
         ) { padding ->
             when {
+                books == null -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Gold)
+                }
                 books.isEmpty() -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     Text("Bible text could not be loaded. Please rebuild the complete offline edition.")
                 }
@@ -194,7 +205,7 @@ private fun BooksScreen(books: List<BibleBook>, query: String, onQuery: (String)
             Spacer(Modifier.height(8.dp))
             Text("ALL BOOKS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
         }
-        items(filtered) { book ->
+        items(filtered, key = { it.id }, contentType = { "book" }) { book ->
             Card(
                 onClick = { onSelect(book) },
                 shape = RoundedCornerShape(16.dp),
@@ -231,7 +242,7 @@ private fun ChaptersScreen(book: BibleBook, onSelect: (Chapter) -> Unit, modifie
         Text("CHOOSE A CHAPTER", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            items(book.chapters.chunked(4)) { group ->
+            items(book.chapters.chunked(4), key = { group -> group.first().number }, contentType = { "chapter-row" }) { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     group.forEach { chapter ->
                         Card(
@@ -278,7 +289,7 @@ private fun ReaderScreen(
             contentPadding = PaddingValues(top = 14.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(chapter.verses) { verse ->
+            items(chapter.verses, key = { it.number }, contentType = { "verse" }) { verse ->
                 val key = "${book.id}:${chapter.number}:${verse.number}"
                 val saved = key in favorites
                 Row(verticalAlignment = Alignment.Top) {
