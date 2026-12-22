@@ -4,7 +4,11 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,10 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONObject
 
-private val Gold = Color(0xFFC6A45B)
-private val Forest = Color(0xFF17251F)
-private val Cream = Color(0xFFF6F2E8)
-private val Muted = Color(0xFF858178)
+private val Gold = Color(0xFFD6AE63)
+private val Forest = Color(0xFF241B18)
+private val Cream = Color(0xFFF4EBDD)
+private val Muted = Color(0xFFB7A99A)
+private val Cocoa = Color(0xFF171210)
+private val Panel = Color(0xFF2B211D)
 
 private data class Verse(val number: Int, val text: String)
 private data class Chapter(val number: Int, val verses: List<Verse>)
@@ -71,15 +77,15 @@ private fun HolyBibleApp() {
     val context = LocalContext.current
     val books = remember { runCatching { readBible(context) }.getOrDefault(emptyList()) }
     val prefs = remember { context.getSharedPreferences("holy_bible", Context.MODE_PRIVATE) }
-    var dark by remember { mutableStateOf(prefs.getBoolean("dark", false)) }
+    var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
     var query by remember { mutableStateOf("") }
     var selectedBook by remember { mutableStateOf<BibleBook?>(null) }
     var selectedChapter by remember { mutableStateOf<Chapter?>(null) }
     var fontSize by remember { mutableFloatStateOf(prefs.getFloat("font_size", 19f)) }
     var favorites by remember { mutableStateOf(prefs.getStringSet("favorites", emptySet())?.toSet() ?: emptySet()) }
 
-    val colors = if (dark) darkColorScheme(primary = Gold, background = Color(0xFF101713), surface = Color(0xFF1D2923), onSurface = Color(0xFFF1EBDD))
-    else lightColorScheme(primary = Forest, secondary = Gold, background = Cream, surface = Color.White, onSurface = Forest)
+    val colors = if (dark) darkColorScheme(primary = Gold, secondary = Gold, background = Cocoa, surface = Panel, onSurface = Cream, onBackground = Cream)
+    else lightColorScheme(primary = Forest, secondary = Gold, background = Cream, surface = Color(0xFFFFFCF6), onSurface = Forest, onBackground = Forest)
 
     MaterialTheme(colorScheme = colors) {
         Scaffold(
@@ -89,7 +95,7 @@ private fun HolyBibleApp() {
                     title = {
                         Column {
                             Text("HOLY BIBLE PREMIUM", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Text("BY H.A.R. TECHNOLOGIES", fontSize = 9.sp, color = Gold, letterSpacing = 2.sp)
+                            Text("A QUIET PLACE FOR THE WORD", fontSize = 9.sp, color = Gold, letterSpacing = 2.sp)
                         }
                     },
                     navigationIcon = {
@@ -144,16 +150,22 @@ private fun BooksScreen(books: List<BibleBook>, query: String, onQuery: (String)
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Column(Modifier.fillMaxWidth().background(Forest, RoundedCornerShape(22.dp)).padding(22.dp)) {
-                Text("THE HOLY SCRIPTURES", color = Gold, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                Text("A timeless word.\nAlways with you.", color = Color.White, fontFamily = FontFamily.Serif, fontSize = 29.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(10.dp))
-                Text("World English Bible • Complete offline edition", color = Color(0xFFE7E0D1), fontSize = 12.sp)
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("WELCOME TO THE WORD", color = Gold, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Find peace in\nevery page.", color = Cream, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(9.dp))
+                        Text("World English Bible • Read offline", color = Color(0xFFE7DCCB), fontSize = 11.sp)
+                    }
+                    Image(painterResource(R.drawable.bible_icon), contentDescription = "Bible and cross", modifier = Modifier.size(96.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop)
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("66 BOOKS")
-                    Pill("OLD + NEW TESTAMENT")
+                    Pill("1,189 CHAPTERS")
+                    Pill("OFFLINE")
                 }
             }
         }
@@ -168,7 +180,20 @@ private fun BooksScreen(books: List<BibleBook>, query: String, onQuery: (String)
                 shape = RoundedCornerShape(15.dp)
             )
         }
-        item { Text("THE BOOKS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp) }
+        item {
+            Text("EXPLORE THE SCRIPTURES", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("OLD TESTAMENT" to "39 books", "NEW TESTAMENT" to "27 books").forEach { item ->
+                    Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                        Text(item.first, color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(item.second, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("ALL BOOKS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+        }
         items(filtered) { book ->
             Card(
                 onClick = { onSelect(book) },
@@ -177,8 +202,8 @@ private fun BooksScreen(books: List<BibleBook>, query: String, onQuery: (String)
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(43.dp).background(Color(0xFFEAE2D0), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        Text(book.id.toString().padStart(2, '0'), color = Forest, fontWeight = FontWeight.Bold)
+                    Box(Modifier.size(43.dp).background(Color(0xFF49372A), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Text(book.id.toString().padStart(2, '0'), color = Gold, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) {
@@ -203,7 +228,7 @@ private fun ChaptersScreen(book: BibleBook, onSelect: (Chapter) -> Unit, modifie
         Text(book.name, fontFamily = FontFamily.Serif, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         Text(if (book.id <= 39) "OLD TESTAMENT" else "NEW TESTAMENT", color = Gold, letterSpacing = 2.sp, fontSize = 11.sp)
         Spacer(Modifier.height(18.dp))
-        Text("SELECT CHAPTER", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("CHOOSE A CHAPTER", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         Spacer(Modifier.height(12.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(book.chapters.chunked(4)) { group ->
@@ -242,6 +267,7 @@ private fun ReaderScreen(
             Column(Modifier.weight(1f)) {
                 Text(book.name, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text("Chapter ${chapter.number}", fontFamily = FontFamily.Serif, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("Take your time. Reflect on each verse.", color = Muted, fontSize = 11.sp)
             }
             TextButton(onClick = { onFontSize((fontSize - 1f).coerceAtLeast(14f)) }) { Text("A−") }
             TextButton(onClick = { onFontSize((fontSize + 1f).coerceAtMost(30f)) }) { Text("A+") }
