@@ -37,10 +37,12 @@ jobs:
           base64 -d /tmp/bible_icon.jpg.b64 > app/src/main/res/drawable/bible_icon.jpg
           file app/src/main/res/drawable/bible_icon.jpg
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug assembleRelease --stacktrace
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: HOLY-BIBLE-PREMIUM-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
