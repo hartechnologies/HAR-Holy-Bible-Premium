@@ -32,7 +32,10 @@ jobs:
       - name: Prepare launcher icon
         run: |
           mkdir -p app/src/main/res/drawable
-          base64 -d app/src/main/res/drawable/bible_icon.jpg.b64 > app/src/main/res/drawable/bible_icon.jpg
+          # Keep the Base64 source outside Android's resource folders.
+          mv app/src/main/res/drawable/bible_icon.jpg.b64 /tmp/bible_icon.jpg.b64
+          base64 -d /tmp/bible_icon.jpg.b64 > app/src/main/res/drawable/bible_icon.jpg
+          file app/src/main/res/drawable/bible_icon.jpg
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
       - name: Upload APK artifact
